@@ -32,7 +32,6 @@
     }
     .wrap { max-width: 640px; margin: 0 auto; padding: 14px 16px; }
 
-    /* Top Bar */
     .topbar {
       display: flex;
       justify-content: space-between;
@@ -74,7 +73,6 @@
     .spin { animation: spin 0.9s linear infinite; }
     @keyframes spin { 100% { transform: rotate(360deg); } }
 
-    /* Profile Tabs */
     .tabs-scroll {
       display: flex;
       gap: 8px;
@@ -102,7 +100,6 @@
       box-shadow: 0 4px 16px var(--blue-glow);
     }
 
-    /* Hero Net Worth Card */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -140,7 +137,6 @@
     .badge-neg { background: var(--red-bg); color: var(--red); padding: 4px 9px; border-radius: 999px; }
     .privacy-blur .sensitive { filter: blur(7px); user-select: none; }
 
-    /* Allocation Bar */
     .alloc-bar {
       height: 8px;
       border-radius: 999px;
@@ -165,7 +161,6 @@
       margin-right: 4px;
     }
 
-    /* Form Controls */
     h3 { margin: 0 0 12px; font-size: 16px; font-weight: 800; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     .grid-3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
@@ -214,7 +209,6 @@
     }
     .btn-primary:active, .btn-dca:active { transform: scale(0.98); }
 
-    /* Portfolio List */
     .filter-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -310,11 +304,10 @@
 </head>
 <body>
   <div class="wrap" id="appRoot">
-    <!-- TOPBAR -->
     <header class="topbar">
       <div class="brand">
         <span class="dot-live"></span>
-        <span>Family Net Worth</span>
+        <span>Family Net Worth <small style="font-size:11px;color:var(--muted)">v3.1</small></span>
       </div>
       <div class="top-actions">
         <button id="btnPrivacy" class="icon-btn" title="Verberg/toon bedragen">👁️</button>
@@ -327,7 +320,6 @@
       </div>
     </header>
 
-    <!-- PROFILE TABS -->
     <div class="tabs-scroll" id="ownerTabs">
       <button class="tab-pill active" data-owner="family">👨‍👩‍👧‍👦 Totaal Gezin</button>
       <button class="tab-pill" data-owner="nike">👤 Mijn Vermogen</button>
@@ -336,7 +328,6 @@
       <button class="tab-pill" data-owner="cesar">👶 César</button>
     </div>
 
-    <!-- HERO NET WORTH OVERVIEW -->
     <section class="card hero-card">
       <div class="eyebrow" id="heroLabel">TOTALE GEZINSPORTEFEUILLE</div>
       <div class="hero-val sensitive" id="heroTotalVal">€ 0,00</div>
@@ -348,7 +339,6 @@
       <div class="alloc-legend" id="allocLegend"></div>
     </section>
 
-    <!-- ADD / EDIT / DCA FORM -->
     <section class="card">
       <h3 id="formTitle">➕ Positie toevoegen of bijwerken</h3>
       <input type="hidden" id="editId">
@@ -403,7 +393,6 @@
       <button id="btnSavePos" class="btn-primary" type="button">Positie opslaan / overschrijven</button>
     </section>
 
-    <!-- PORTFOLIO LIST -->
     <section class="card">
       <h3 id="listHeading">Portefeuille (<span id="posCount">0</span>)</h3>
       <div class="filter-row">
@@ -423,12 +412,11 @@
       <div id="portfolioList"></div>
     </section>
 
-    <!-- SETTINGS -->
     <section class="card">
       <h3>⚙️ Instellingen &amp; Koersbronnen</h3>
       <div style="margin-bottom:10px">
-        <label class="lbl">Twelve Data API Key (optionele backup voor US-aandelen)</label>
-        <input id="inpApiKey" type="text" placeholder="Plak je gratis API key hier...">
+        <label class="lbl">Optionele API Key (Finnhub / Twelve Data)</label>
+        <input id="inpApiKey" type="text" placeholder="Optioneel...">
       </div>
       <div class="grid-2">
         <div>
@@ -443,7 +431,7 @@
         </div>
       </div>
       <p style="font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.4">
-        ✅ <b>Gratis EUR-koersfix actief:</b> Europese ETF's (<code>VWCE.DE</code>, <code>EXUS.DE</code>, <code>IWDA.AS</code>) en aandelen worden live in EUR opgehaald zonder verplichte API-key. Je API-key wordt mee opgeslagen bij <b>Export</b>.
+        ✅ <b>Multi-source EUR engine:</b> Haalt ETF-koersen (<code>VWCE.DE</code>, <code>EXUS.DE</code>, <code>IWDA.AS</code>) op via Stooq + Yahoo Finance proxies met automatische USD→EUR omrekening.
       </p>
     </section>
   </div>
@@ -531,7 +519,7 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 3200);
+      setTimeout(() => t.classList.remove('show'), 3400);
     }
 
     function fmtEur(num) {
@@ -539,11 +527,7 @@
       return '€ ' + n.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    // =========================================================================
-    // GRATIS LIVE EUR KOERS-ENGINE (MULTI-PROXY YAHOO + USD->EUR + TWELVE DATA)
-    // =========================================================================
     let cachedUsdToEur = null;
-
     async function getUsdToEurRate() {
       if (cachedUsdToEur) return cachedUsdToEur;
       try {
@@ -559,29 +543,61 @@
       return 0.92;
     }
 
+    async function fetchTextViaProxies(targetUrl) {
+      const proxyList = [
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+      ];
+      for (const pUrl of proxyList) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 5500);
+          const res = await fetch(pUrl, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            const txt = await res.text();
+            if (txt && txt.length > 10) return txt;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
     async function fetchStockOrEtfEur(rawTicker) {
-      let ticker = (rawTicker || '').trim().toUpperCase();
+      const ticker = (rawTicker || '').trim().toUpperCase();
       if (!ticker) return null;
 
-      // Automatische fallback als iemand alleen "VWCE" of "EXUS" invult zonder .DE
+      // 1. Stooq CSV API (zeer betrouwbaar voor Xetra .DE, Euronext .AS/.BR & US aandelen)
+      const stooqSym = ticker.includes('.') ? ticker.toLowerCase() : `${ticker.toLowerCase()}.de`;
+      const stooqUrl = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSym)}&f=sd2t2ohlcv&h&e=csv`;
+      const csvText = await fetchTextViaProxies(stooqUrl);
+      if (csvText) {
+        const lines = csvText.trim().split('\n');
+        if (lines.length >= 2) {
+          const cols = lines[1].split(',');
+          const closeVal = parseFloat(cols[6]);
+          if (!isNaN(closeVal) && closeVal > 0) {
+            if (stooqSym.endsWith('.us')) {
+              const rate = await getUsdToEurRate();
+              return Number((closeVal * rate).toFixed(4));
+            }
+            return Number(closeVal.toFixed(4));
+          }
+        }
+      }
+
+      // 2. Yahoo Finance query2 fallback
       const candidates = ticker.includes('.') ? [ticker] : [`${ticker}.DE`, ticker];
-
       for (const sym of candidates) {
-        const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`;
-        const proxies = [
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(yfUrl)}`,
-          `https://corsproxy.io/?${encodeURIComponent(yfUrl)}`
-        ];
-
-        for (const pUrl of proxies) {
+        const yfUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`;
+        const jsonText = await fetchTextViaProxies(yfUrl);
+        if (jsonText) {
           try {
-            const res = await fetch(pUrl);
-            if (!res.ok) continue;
-            const data = await res.json();
+            const data = JSON.parse(jsonText);
             const meta = data?.chart?.result?.[0]?.meta;
             const price = meta?.regularMarketPrice;
             const currency = (meta?.currency || 'EUR').toUpperCase();
-
             if (price && price > 0) {
               if (currency === 'USD') {
                 const rate = await getUsdToEurRate();
@@ -593,14 +609,16 @@
         }
       }
 
-      // Backup via Twelve Data als er een API key is opgeslagen
+      // 3. Finnhub / Twelve Data fallback indien API-key aanwezig
       if (STATE.apiKey) {
         try {
-          const tdSym = ticker.replace('.DE', ':XETR').replace('.AS', ':Euronext');
-          const res = await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(tdSym)}&apikey=${encodeURIComponent(STATE.apiKey)}`);
-          const data = await res.json();
-          if (data?.price && parseFloat(data.price) > 0) {
-            return parseFloat(data.price);
+          const fhRes = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(STATE.apiKey)}`);
+          if (fhRes.ok) {
+            const fhData = await fhRes.json();
+            if (fhData?.c && fhData.c > 0) {
+              const rate = await getUsdToEurRate();
+              return Number((fhData.c * rate).toFixed(4));
+            }
           }
         } catch (e) {}
       }
@@ -615,7 +633,7 @@
 
       let updatedCount = 0;
 
-      // 1. Crypto batch via CoinGecko (EUR)
+      // Crypto via CoinGecko (EUR)
       const cryptoPositions = STATE.positions.filter(p => p.type === 'crypto');
       if (cryptoPositions.length > 0) {
         const ids = [...new Set(cryptoPositions.map(p => COINGECKO_IDS[p.ticker.toUpperCase()]).filter(Boolean))];
@@ -636,7 +654,7 @@
         }
       }
 
-      // 2. ETF's & Aandelen in EUR
+      // ETF's & Aandelen in EUR
       const etfPositions = STATE.positions.filter(p => p.type === 'etf');
       for (const p of etfPositions) {
         const livePrice = await fetchStockOrEtfEur(p.ticker);
@@ -646,7 +664,6 @@
         }
       }
 
-      // 3. Cash altijd 1:1
       STATE.positions.forEach(p => {
         if (p.type === 'cash') p.currentPrice = 1;
       });
@@ -657,30 +674,24 @@
       icon.classList.remove('spin');
 
       if (!silent) {
-        showToast(updatedCount > 0 ? `✅ ${updatedCount} koers(en) live bijgewerkt in EUR!` : '⚠️ Kon koers niet ophalen — controleer verbinding of gebruik knop Koers.');
+        showToast(updatedCount > 0 ? `✅ ${updatedCount} koers(en) live bijgewerkt in EUR!` : '⚠️ Kon koers niet bereiken — gebruik de knop Koers of probeer zo nog eens.');
       }
     }
 
-    // =========================================================================
-    // RENDERING & BEREKENINGEN
-    // =========================================================================
     function renderAll() {
       document.getElementById('appRoot').classList.toggle('privacy-blur', Boolean(STATE.privacy));
       document.getElementById('inpApiKey').value = STATE.apiKey || '';
       document.getElementById('inpRefreshMin').value = STATE.refreshMin || 5;
       document.getElementById('lastSyncText').textContent = STATE.lastSync ? `Laatste sync: ${STATE.lastSync}` : 'Nog niet gesynchroniseerd';
 
-      // Tabs
       document.querySelectorAll('#ownerTabs .tab-pill').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.owner === STATE.activeOwner);
       });
 
-      // Filter op eigenaar
       let list = STATE.activeOwner === 'family'
         ? [...STATE.positions]
         : STATE.positions.filter(p => p.owner === STATE.activeOwner);
 
-      // Totalen berekenen
       let totalVal = 0;
       let totalCost = 0;
       const byType = { etf: 0, crypto: 0, cash: 0, collectible: 0 };
@@ -704,7 +715,6 @@
       pnlBadge.className = `sensitive ${totalPnl >= 0 ? 'badge-pos' : 'badge-neg'}`;
       pnlBadge.textContent = `${sign}${fmtEur(totalPnl)} (${sign}${totalPnlPct.toFixed(1)}%)`;
 
-      // Allocatie balk
       const colors = { etf: '#3b82f6', crypto: '#f59e0b', cash: '#10b981', collectible: '#a855f7' };
       const labels = { etf: 'ETF/Aandelen', crypto: 'Crypto', cash: 'Cash', collectible: 'Collectibles' };
       const allocBar = document.getElementById('allocBar');
@@ -724,7 +734,6 @@
         allocLegend.innerHTML = '';
       }
 
-      // Lijst filteren & sorteren
       const fType = document.getElementById('filterType').value;
       const sBy = document.getElementById('sortBy').value;
 
@@ -794,9 +803,6 @@
       }).join('');
     }
 
-    // =========================================================================
-    // ACTIES: OPSLAAN, DCA BIJKOOP, BEWERKEN, HANDMATIGE KOERS, EXPORT/IMPORT
-    // =========================================================================
     document.getElementById('btnSavePos').onclick = () => {
       const editId = document.getElementById('editId').value;
       const owner = document.getElementById('inpOwner').value;
@@ -919,7 +925,6 @@
       showToast('Positie verwijderd.');
     };
 
-    // Tabs & Filters
     document.querySelectorAll('#ownerTabs .tab-pill').forEach(btn => {
       btn.onclick = () => {
         STATE.activeOwner = btn.dataset.owner;
@@ -945,10 +950,9 @@
     document.getElementById('inpApiKey').onchange = (e) => {
       STATE.apiKey = e.target.value.trim();
       saveState();
-      showToast('API key opgeslagen (wordt ook meegenomen in Export).');
+      showToast('API key opgeslagen.');
     };
 
-    // Export / Import (inclusief API key)
     document.getElementById('btnExport').onclick = () => {
       const blob = new Blob([JSON.stringify(STATE, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -978,7 +982,6 @@
       e.target.value = '';
     };
 
-    // Start
     renderAll();
     refreshAllPrices(true);
   </script>
