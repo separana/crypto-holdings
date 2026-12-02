@@ -43,7 +43,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 900;
       letter-spacing: -0.02em;
     }
@@ -53,23 +53,30 @@
       border-radius: 50%;
       background: var(--green);
       box-shadow: 0 0 10px var(--green);
+      flex-shrink: 0;
     }
-    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .top-actions { display: flex; align-items: center; gap: 5px; }
     .icon-btn, .pill-btn {
       background: var(--card);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 11px;
-      padding: 7px 11px;
+      padding: 7px 10px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      transition: transform 0.12s, background 0.2s;
+      transition: transform 0.12s, background 0.2s, border-color 0.2s;
     }
     .icon-btn:active, .pill-btn:active { transform: scale(0.96); }
+    .icon-btn.active-toggle {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: #60a5fa;
+      color: #dbeafe;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.3);
+    }
     .spin { animation: spin 0.9s linear infinite; }
     @keyframes spin { 100% { transform: rotate(360deg); } }
 
@@ -112,6 +119,12 @@
       background: linear-gradient(155deg, #131c31 0%, #0d121d 100%);
       border-color: rgba(59, 130, 246, 0.28);
     }
+    .hero-top-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
     .eyebrow {
       font-size: 11px;
       font-weight: 800;
@@ -119,6 +132,18 @@
       letter-spacing: 0.08em;
       color: var(--muted);
     }
+    .liquid-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      display: none;
+    }
+    .liquid-pill.show { display: inline-block; }
+
     .hero-val {
       font-size: 32px;
       font-weight: 900;
@@ -307,9 +332,10 @@
     <header class="topbar">
       <div class="brand">
         <span class="dot-live"></span>
-        <span>Family Net Worth <small style="font-size:11px;color:var(--muted)">v3.2</small></span>
+        <span>Family Net Worth <small style="font-size:11px;color:var(--muted)">v3.3</small></span>
       </div>
       <div class="top-actions">
+        <button id="btnLiquid" class="icon-btn" title="Toon alleen liquide vermogen (excl. collectibles)">💧</button>
         <button id="btnPrivacy" class="icon-btn" title="Verberg/toon bedragen">👁️</button>
         <button id="btnRefresh" class="icon-btn" title="Ververs alle koersen"><span id="refreshIcon">↻</span></button>
         <button id="btnExport" class="pill-btn">Export</button>
@@ -329,7 +355,10 @@
     </div>
 
     <section class="card hero-card">
-      <div class="eyebrow" id="heroLabel">TOTALE GEZINSPORTEFEUILLE</div>
+      <div class="hero-top-line">
+        <div class="eyebrow" id="heroLabel">TOTALE GEZINSPORTEFEUILLE</div>
+        <span id="liquidBadge" class="liquid-pill">💧 Alleen liquide (excl. collectibles)</span>
+      </div>
       <div class="hero-val sensitive" id="heroTotalVal">€ 0,00</div>
       <div class="hero-sub">
         <span id="heroPnlBadge" class="badge-pos sensitive">€ 0,00 (0,0%)</span>
@@ -445,6 +474,7 @@
     const DEFAULT_STATE = {
       activeOwner: 'family',
       privacy: false,
+      liquidOnly: false,
       workerUrl: DEFAULT_WORKER_URL,
       refreshMin: 5,
       lastSync: null,
@@ -631,6 +661,11 @@
       document.getElementById('inpRefreshMin').value = STATE.refreshMin || 5;
       document.getElementById('lastSyncText').textContent = STATE.lastSync ? `Laatste sync: ${STATE.lastSync}` : 'Nog niet gesynchroniseerd';
 
+      // Liquide vermogen toggle styling
+      const liquidBtn = document.getElementById('btnLiquid');
+      liquidBtn.classList.toggle('active-toggle', Boolean(STATE.liquidOnly));
+      document.getElementById('liquidBadge').classList.toggle('show', Boolean(STATE.liquidOnly));
+
       document.querySelectorAll('#ownerTabs .tab-pill').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.owner === STATE.activeOwner);
       });
@@ -638,6 +673,11 @@
       let list = STATE.activeOwner === 'family'
         ? [...STATE.positions]
         : STATE.positions.filter(p => p.owner === STATE.activeOwner);
+
+      // Filter collectibles weg indien liquide modus actief is
+      if (STATE.liquidOnly) {
+        list = list.filter(p => p.type !== 'collectible');
+      }
 
       let totalVal = 0;
       let totalCost = 0;
@@ -885,6 +925,13 @@
 
     document.getElementById('filterType').onchange = renderAll;
     document.getElementById('sortBy').onchange = renderAll;
+
+    document.getElementById('btnLiquid').onclick = () => {
+      STATE.liquidOnly = !STATE.liquidOnly;
+      saveState();
+      renderAll();
+      showToast(STATE.liquidOnly ? '💧 Alleen liquide vermogen (collectibles verborgen)' : '🃏 Collectibles weer meegeteld in totaal');
+    };
 
     document.getElementById('btnPrivacy').onclick = () => {
       STATE.privacy = !STATE.privacy;
