@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl">
+  <link rel="manifest" href="manifest.json">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -22,6 +23,11 @@
       --gold: #f59e0b;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Inter, Roboto, sans-serif;
