@@ -1,361 +1,986 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="nl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#090d16" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="icon-192.png" />
-  <title>Family Net Worth v6.2</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Family Net Worth – Vermogens &amp; ETF Tracker</title>
+  <meta name="theme-color" content="#070a10">
   <style>
     :root {
-      --bg: #090d16;
-      --surface: #111827;
-      --surface-2: #182234;
+      --bg: #070a10;
+      --card: #0f1522;
+      --card-inner: #141c2d;
       --border: rgba(255, 255, 255, 0.08);
-      --border-hover: rgba(255, 255, 255, 0.16);
       --text: #f8fafc;
       --muted: #94a3b8;
-      --acc: #3b82f6;
-      --acc-glow: rgba(59, 130, 246, 0.25);
-      --good: #10b981;
-      --good-bg: rgba(16, 185, 129, 0.12);
-      --bad: #f43f5e;
-      --bad-bg: rgba(244, 63, 94, 0.12);
-      --radius: 16px;
+      --blue: #3b82f6;
+      --blue-glow: rgba(59, 130, 246, 0.35);
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, 0.14);
+      --gold: #f59e0b;
     }
-
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Inter, Roboto, sans-serif;
+      background: radial-gradient(800px 450px at 50% -10%, rgba(59, 130, 246, 0.14), transparent 65%), var(--bg);
       color: var(--text);
-      font: 15px/1.45 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(900px 450px at 50% -120px, #1e293b 0%, var(--bg) 70%) no-repeat, var(--bg);
-      -webkit-font-smoothing: antialiased;
-      font-variant-numeric: tabular-nums;
+      padding-bottom: 48px;
+      min-height: 100vh;
     }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 14px 16px; }
 
-    header {
-      position: sticky; top: 0; z-index: 30;
-      background: rgba(9, 13, 22, 0.85);
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(12px);
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
     }
-    .wrap { max-width: 1140px; margin: 0 auto; padding: 12px 16px; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.3px; }
-    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--good); box-shadow: 0 0 12px var(--good); }
-    .actions { display: flex; gap: 6px; align-items: center; }
-
-    .tabs {
-      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-top: 12px;
-      scrollbar-width: none;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
     }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab {
-      padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border);
-      background: rgba(255,255,255,0.03); color: var(--muted); font-weight: 600; font-size: 13px;
-      cursor: pointer; white-space: nowrap; transition: all .15s; width: auto;
+    .dot-live {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
     }
-    .tab:hover { border-color: var(--border-hover); color: var(--text); }
-    .tab.active { background: var(--acc); border-color: var(--acc); color: #fff; box-shadow: 0 4px 14px var(--acc-glow); }
-
-    .grid { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 14px; }
-    @media(min-width: 960px) { .grid { grid-template-columns: 1.85fr 1fr; align-items: start; } }
-
-    .card {
-      background: linear-gradient(180deg, rgba(24, 34, 52, 0.75) 0%, rgba(17, 24, 39, 0.95) 100%);
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn, .pill-btn {
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s, background 0.2s;
+    }
+    .icon-btn:active, .pill-btn:active { transform: scale(0.96); }
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    /* Profile Tabs */
+    .tabs-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+    .tabs-scroll::-webkit-scrollbar { display: none; }
+    .tab-pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-pill.active {
+      background: var(--blue);
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 4px 16px var(--blue-glow);
     }
 
-    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-    .hero-label { font-size: 13px; color: var(--muted); font-weight: 500; }
-    .hero-val { font-size: clamp(28px, 4vw, 38px); font-weight: 800; letter-spacing: -0.8px; margin: 2px 0 6px; }
-    .hero-sub { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
-    .pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 12px;
+    /* Hero Net Worth Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
-    .pill.gain { background: var(--good-bg); color: var(--good); }
-    .pill.loss { background: var(--bad-bg); color: var(--bad); }
-    .pill.neutral { background: rgba(255,255,255,0.06); color: var(--muted); }
-
-    .chart-header { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
-    .chart-toggle { display: flex; gap: 4px; background: #0c1220; padding: 3px; border-radius: 10px; border: 1px solid var(--border); }
-    .chart-toggle button { padding: 4px 10px; font-size: 11px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); width: auto; }
-    .chart-toggle button.active { background: var(--surface-2); color: var(--text); }
-    .chart-box { position: relative; height: 210px; margin: 8px 0; display: flex; align-items: center; justify-content: center; }
-
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    @media(max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
-    .field { position: relative; }
-    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
-    input, select, button {
-      width: 100%; padding: 10px 12px; border-radius: 11px;
-      border: 1px solid var(--border); background: #0c1220; color: var(--text);
-      font-size: 14px; font-family: inherit; transition: all .15s ease;
+    .hero-card {
+      background: linear-gradient(155deg, #131c31 0%, #0d121d 100%);
+      border-color: rgba(59, 130, 246, 0.28);
     }
-    input:focus, select:focus { outline: none; border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-glow); }
-    input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--acc); cursor: pointer; }
-
-    .dropdown {
-      position: absolute; top: 100%; left: 0; right: 0; z-index: 40;
-      margin-top: 4px; background: #131c2e; border: 1px solid var(--border-hover);
-      border-radius: 12px; max-height: 240px; overflow-y: auto;
-      box-shadow: 0 14px 32px rgba(0,0,0,0.6); display: none;
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
     }
-    .dropdown.open { display: block; }
-    .drop-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px;
-      cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04);
+    .hero-val {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin: 4px 0 6px;
     }
-    .drop-item:hover { background: rgba(59, 130, 246, 0.15); }
-    .drop-item img { width: 22px; height: 22px; border-radius: 50%; }
-
-    button { cursor: pointer; font-weight: 600; }
-    button:hover { border-color: var(--border-hover); filter: brightness(1.08); }
-    button.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
-    button.dca { background: var(--good-bg); border-color: rgba(16, 185, 129, 0.35); color: var(--good); }
-    button.danger { background: var(--bad-bg); border-color: rgba(244, 63, 94, 0.35); color: var(--bad); }
-    button.ghost { background: rgba(255,255,255,0.03); color: var(--muted); }
-    button.icon-btn { width: auto; padding: 7px 11px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
-
-    .assets-header { display: flex; justify-content: space-between; align-items: center; margin: 20px 0 10px; gap: 8px; flex-wrap: wrap; }
-    .assets { display: grid; grid-template-columns: 1fr; gap: 12px; }
-    @media(min-width: 680px) { .assets { grid-template-columns: 1fr 1fr; } }
-
-    .asset {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; transition: transform .15s, border-color .15s;
+    .hero-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
     }
-    .asset:hover { border-color: var(--border-hover); transform: translateY(-1px); }
-    .asset-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .asset-id { display: flex; align-items: center; gap: 10px; }
-    .coin-icon {
-      width: 40px; height: 40px; border-radius: 50%; background: var(--surface-2);
-      display: flex; align-items: center; justify-content: center; overflow: hidden; font-weight: 700; flex-shrink: 0; font-size: 16px;
-    }
-    .coin-icon img { width: 100%; height: 100%; object-fit: cover; }
-    .coin-name { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.07); color: var(--muted); font-weight: 700; text-transform: uppercase; }
-    .tag.owner { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
-    .asset-mid { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05); }
-    .asset-bot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
-    canvas.spark { width: 95px; height: 32px; }
+    .badge-pos { background: var(--green-bg); color: var(--green); padding: 4px 9px; border-radius: 999px; }
+    .badge-neg { background: var(--red-bg); color: var(--red); padding: 4px 9px; border-radius: 999px; }
+    .privacy-blur .sensitive { filter: blur(7px); user-select: none; }
 
-    .blur-mode .sensitive { filter: blur(6px); user-select: none; }
+    /* Allocation Bar */
+    .alloc-bar {
+      height: 8px;
+      border-radius: 999px;
+      background: #090d16;
+      overflow: hidden;
+      display: flex;
+      margin: 12px 0 8px;
+    }
+    .alloc-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    /* Form Controls */
+    h3 { margin: 0 0 12px; font-size: 16px; font-weight: 800; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    label.lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      background: #080b12;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--blue); }
+
+    .btn-dca {
+      width: 100%;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      padding: 11px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border: none;
+      color: #fff;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+    }
+    .btn-primary:active, .btn-dca:active { transform: scale(0.98); }
+
+    /* Portfolio List */
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .asset-item {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+    .asset-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .asset-left { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+    .asset-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .asset-title { font-size: 14px; font-weight: 800; line-height: 1.25; }
+    .asset-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .asset-right { text-align: right; flex-shrink: 0; }
+    .asset-val { font-size: 15px; font-weight: 900; }
+    .asset-qty { font-size: 12px; color: var(--muted); }
+    .asset-ticker { font-size: 11px; font-weight: 800; color: #60a5fa; }
+
+    .asset-mid {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .asset-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .sm-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sm-btn.danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
 
     .toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
-      background: #1e293b; color: #fff; border: 1px solid var(--border-hover);
-      padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5); opacity: 0; transition: all .25s ease; z-index: 100;
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(16px);
+      background: #161f33;
+      border: 1px solid var(--blue);
+      color: #e0f2fe;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 99;
+      max-width: 92vw;
+      text-align: center;
     }
-    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-    .shimmer { opacity: 0.6; pointer-events: none; }
-    footer { color: var(--muted); font-size: 12px; margin: 28px 0; text-align: center; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <div class="topbar">
-      <div class="brand"><span class="brand-dot"></span> Family Net Worth</div>
-      <div class="actions">
-        <button id="privacyBtn" class="ghost icon-btn" title="Verberg bedragen">👁️</button>
-        <button id="refreshNow" class="ghost icon-btn" title="Ververs koersen">↻</button>
-        <button id="exportBtn" class="ghost icon-btn">Export</button>
-        <label for="importFile" class="ghost icon-btn" style="cursor:pointer;margin:0;border:1px solid var(--border);border-radius:11px">Import</label>
-        <input id="importFile" type="file" accept="application/json" style="display:none" />
+  <div class="wrap" id="appRoot">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot-live"></span>
+        <span>Family Net Worth</span>
       </div>
+      <div class="top-actions">
+        <button id="btnPrivacy" class="icon-btn" title="Verberg/toon bedragen">👁️</button>
+        <button id="btnRefresh" class="icon-btn" title="Ververs alle koersen"><span id="refreshIcon">↻</span></button>
+        <button id="btnExport" class="pill-btn">Export</button>
+        <label class="pill-btn" style="cursor:pointer">
+          Import
+          <input id="inpImport" type="file" accept=".json" style="display:none">
+        </label>
+      </div>
+    </header>
+
+    <!-- PROFILE TABS -->
+    <div class="tabs-scroll" id="ownerTabs">
+      <button class="tab-pill active" data-owner="family">👨‍👩‍👧‍👦 Totaal Gezin</button>
+      <button class="tab-pill" data-owner="nike">👤 Mijn Vermogen</button>
+      <button class="tab-pill" data-owner="lotte">👩 Lotte</button>
+      <button class="tab-pill" data-owner="leo">👧 Léo</button>
+      <button class="tab-pill" data-owner="cesar">👶 César</button>
     </div>
-    <nav class="tabs" id="ownerTabs">
-      <button class="tab active" data-owner="all">👨‍👩‍👧‍👦 Totaal Gezin</button>
-      <button class="tab" data-owner="mine">👤 Mijn Vermogen</button>
-      <button class="tab" data-owner="leo">👧 Léo</button>
-      <button class="tab" data-owner="cesar">👶 César</button>
-    </nav>
-  </div>
-</header>
 
-<main class="wrap">
-  <div class="grid">
-    <!-- Linkerkolom: Overzicht & Posities -->
-    <section class="card">
-      <div class="hero-top">
-        <div>
-          <div class="hero-label" id="heroTitle">Totale Gezinswaarde</div>
-          <div class="hero-val sensitive" id="heroTotal">€ 0,00</div>
-          <div class="hero-sub">
-            <span>Inleg: <strong class="sensitive" id="heroInvested">€ 0,00</strong></span>
-            <span id="heroPlBadge" class="pill neutral sensitive">€ 0,00 (0%)</span>
-          </div>
-        </div>
-        <div style="text-align:right">
-          <div id="statusNote" class="hero-label">—</div>
-          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-            <span id="best" class="pill neutral">🏆 —</span>
-            <span id="worst" class="pill neutral">📉 —</span>
-          </div>
-        </div>
+    <!-- HERO NET WORTH OVERVIEW -->
+    <section class="card hero-card">
+      <div class="eyebrow" id="heroLabel">TOTALE GEZINSPORTEFEUILLE</div>
+      <div class="hero-val sensitive" id="heroTotalVal">€ 0,00</div>
+      <div class="hero-sub">
+        <span id="heroPnlBadge" class="badge-pos sensitive">€ 0,00 (0,0%)</span>
+        <span style="color:var(--muted);font-size:11px" id="lastSyncText">Nog niet gesynchroniseerd</span>
       </div>
-
-      <div class="chart-header">
-        <span style="font-size:12px;color:var(--muted);font-weight:600">VERDELING</span>
-        <div class="chart-toggle" id="chartModeToggle">
-          <button class="active" data-mode="category">Per Categorie</button>
-          <button data-mode="asset">Per Positie</button>
-        </div>
-      </div>
-      <div class="chart-box" id="pieWrap">
-        <canvas id="pie"></canvas>
-      </div>
-
-      <!-- Toevoegen / DCA Formulier -->
-      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
-        <div class="form-grid">
-          <div>
-            <label for="assetType">Type Actief</label>
-            <select id="assetType">
-              <option value="etf">📈 ETF / Aandeel (Live Twelve Data)</option>
-              <option value="crypto">🪙 Crypto (Live CoinGecko)</option>
-              <option value="manual">🏦 Spaarrekening / Overig (Manueel)</option>
-            </select>
-          </div>
-          <div>
-            <label for="assetOwner">Portefeuille (Eigenaar)</label>
-            <select id="assetOwner">
-              <option value="mine">👤 Mijn Vermogen</option>
-              <option value="leo">👧 Léo (Subrekening)</option>
-              <option value="cesar">👶 César (Subrekening)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Crypto zoeken -->
-        <div id="cryptoSearchWrap" class="field" style="margin-top:10px;display:none">
-          <label for="search">Crypto zoeken</label>
-          <input id="search" autocomplete="off" placeholder="Typ naam of ticker (bv. Bitcoin, SOL, ETH)..." />
-          <div id="dropdown" class="dropdown"></div>
-        </div>
-
-        <!-- ETF / Aandeel zoeken -->
-        <div id="etfWrap" class="field" style="margin-top:10px">
-          <label for="etfSearch">ETF / Aandeel zoeken (bv. VWCE, SPYI, EXUS)</label>
-          <input id="etfSearch" autocomplete="off" placeholder="Typ ticker of naam (bv. VWCE)..." />
-          <div id="etfDropdown" class="dropdown"></div>
-        </div>
-
-        <!-- Manuele bezitting -->
-        <div id="manualWrap" class="form-grid" style="margin-top:10px;display:none">
-          <div>
-            <label for="manualName">Naam bezitting / rekening</label>
-            <input id="manualName" placeholder="bv. Spaarrekening Léo, Goud, TCG" />
-          </div>
-          <div>
-            <label for="manualValue">Huidige waarde (<span class="curLabel">EUR</span>)</label>
-            <input id="manualValue" type="number" step="any" placeholder="0.00" />
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <div id="qtyField">
-            <label for="amount">Aantal stuks / munten</label>
-            <input id="amount" type="number" step="any" placeholder="0.00" />
-          </div>
-          <div>
-            <label for="avgCost" id="costLabel">Aankoopprijs per stuk (<span class="curLabel">EUR</span>)</label>
-            <input id="avgCost" type="number" step="any" placeholder="0.00" />
-          </div>
-        </div>
-
-        <div class="form-grid">
-          <button id="dcaBtn" class="dca">+ Bijkoop toevoegen (DCA)</button>
-          <button id="addBtn" class="primary">Positie opslaan / overschrijven</button>
-        </div>
-      </div>
-
-      <!-- Lijst met Posities -->
-      <div class="assets-header">
-        <strong style="font-size:15px" id="listTitle">Alle Posities</strong>
-        <div style="display:flex;gap:6px">
-          <select id="typeFilter" style="width:auto;padding:6px 10px;font-size:12px">
-            <option value="all">Type: Alles</option>
-            <option value="etf">Alleen ETF's</option>
-            <option value="crypto">Alleen Crypto</option>
-            <option value="manual">Alleen Cash / Overig</option>
-          </select>
-          <select id="sortSel" style="width:auto;padding:6px 10px;font-size:12px">
-            <option value="value">Sorteer: Hoogste waarde</option>
-            <option value="plPct">Sorteer: Beste rendement (%)</option>
-            <option value="change24h">Sorteer: 24u verandering</option>
-          </select>
-        </div>
-      </div>
-      <div class="assets" id="assets"></div>
+      <div class="alloc-bar" id="allocBar"></div>
+      <div class="alloc-legend" id="allocLegend"></div>
     </section>
 
-    <!-- Rechterkolom: Instellingen -->
-    <aside class="card">
-      <h3 style="margin:0 0 12px;font-size:16px">Instellingen</h3>
-
-      <div style="margin-bottom:12px">
-        <label for="twelveKey">Twelve Data API Key (voor live ETF's)</label>
-        <input id="twelveKey" type="password" placeholder="Plak je gratis API key hier..." />
-      </div>
-
-      <div class="form-grid">
+    <!-- ADD / EDIT / DCA FORM -->
+    <section class="card">
+      <h3 id="formTitle">➕ Positie toevoegen of bijwerken</h3>
+      <input type="hidden" id="editId">
+      <div class="grid-2">
         <div>
-          <label for="fiat">Valuta</label>
-          <select id="fiat">
-            <option value="eur" selected>EUR (€)</option>
-            <option value="usd">USD ($)</option>
+          <label class="lbl">Eigenaar</label>
+          <select id="inpOwner">
+            <option value="nike">👤 Mijn Vermogen</option>
+            <option value="lotte">👩 Lotte</option>
+            <option value="leo">👧 Léo</option>
+            <option value="cesar">👶 César</option>
           </select>
         </div>
         <div>
-          <label for="refresh">Auto-refresh (min)</label>
-          <input id="refresh" type="number" min="1" value="5" />
+          <label class="lbl">Type asset</label>
+          <select id="inpType">
+            <option value="etf">📈 ETF / Aandeel</option>
+            <option value="crypto">₿ Crypto</option>
+            <option value="cash">💶 Spaarrekening / Cash</option>
+            <option value="collectible">🃏 Collectibles / TCG</option>
+          </select>
         </div>
       </div>
 
-      <div style="display:grid;gap:10px;margin-top:14px">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text)">
-          <input id="toggleSpark" type="checkbox" checked /> 7-daagse sparklines tonen
-        </label>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text)">
-          <input id="toggleBadges" type="checkbox" checked /> 24u & 7d percentages tonen
-        </label>
+      <div class="grid-2">
+        <div>
+          <label class="lbl">Naam</label>
+          <input id="inpName" type="text" placeholder="bv. Vanguard FTSE All-World">
+        </div>
+        <div>
+          <label class="lbl">Ticker / Symbool</label>
+          <input id="inpTicker" type="text" placeholder="bv. VWCE.DE, EXUS.DE, BTC">
+        </div>
       </div>
 
-      <button id="saveSettings" class="primary" style="margin-top:14px">Instellingen toepassen</button>
-
-      <div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);display:grid;gap:8px">
-        <button id="installBtn" class="ghost">📲 Installeer als App (PWA)</button>
-        <button id="forceBtn" class="ghost">🔄 Cache legen & herladen</button>
-        <button id="clearBtn" class="danger" style="margin-top:6px">🗑️ Alle data wissen</button>
+      <div class="grid-3">
+        <div>
+          <label class="lbl">Aantal (of € bij Cash)</label>
+          <input id="inpQty" type="number" step="any" placeholder="30">
+        </div>
+        <div>
+          <label class="lbl">GAK / Aankoopprijs (€)</label>
+          <input id="inpAvg" type="number" step="any" placeholder="133.12">
+        </div>
+        <div>
+          <label class="lbl">Huidige Koers (€)</label>
+          <input id="inpPrice" type="number" step="any" placeholder="Auto">
+        </div>
       </div>
 
-      <div style="margin-top:16px;padding:12px;border-radius:12px;background:rgba(255,255,255,0.03);font-size:12px;color:var(--muted);line-height:1.5">
-        <strong style="color:var(--text)">Tip bij ETF-zoeken:</strong><br>
-        Vul eerst je gratis Twelve Data key in en klik op <em>Instellingen toepassen</em>. Typ daarna <code>VWCE</code> en kies <strong>VWCE (XETR)</strong> (beurs van Frankfurt, in EUR).
+      <button id="btnAddDca" class="btn-dca" type="button">+ Bijkoop toevoegen (DCA)</button>
+      <button id="btnSavePos" class="btn-primary" type="button">Positie opslaan / overschrijven</button>
+    </section>
+
+    <!-- PORTFOLIO LIST -->
+    <section class="card">
+      <h3 id="listHeading">Portefeuille (<span id="posCount">0</span>)</h3>
+      <div class="filter-row">
+        <select id="filterType">
+          <option value="all">Type: Alles</option>
+          <option value="etf">📈 ETF / Aandelen</option>
+          <option value="crypto">₿ Crypto</option>
+          <option value="cash">💶 Cash / Sparen</option>
+          <option value="collectible">🃏 Collectibles</option>
+        </select>
+        <select id="sortBy">
+          <option value="value">Sorteer: Hoogste waarde</option>
+          <option value="pnl">Sorteer: Hoogste winst (€)</option>
+          <option value="name">Sorteer: Naam (A-Z)</option>
+        </select>
       </div>
-    </aside>
+      <div id="portfolioList"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="card">
+      <h3>⚙️ Instellingen &amp; Koersbronnen</h3>
+      <div style="margin-bottom:10px">
+        <label class="lbl">Twelve Data API Key (optionele backup voor US-aandelen)</label>
+        <input id="inpApiKey" type="text" placeholder="Plak je gratis API key hier...">
+      </div>
+      <div class="grid-2">
+        <div>
+          <label class="lbl">Valuta</label>
+          <select id="inpCurrency">
+            <option value="EUR">EUR (€)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">Auto-refresh (min)</label>
+          <input id="inpRefreshMin" type="number" value="5" min="1">
+        </div>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.4">
+        ✅ <b>Gratis EUR-koersfix actief:</b> Europese ETF's (<code>VWCE.DE</code>, <code>EXUS.DE</code>, <code>IWDA.AS</code>) en aandelen worden live in EUR opgehaald zonder verplichte API-key. Je API-key wordt mee opgeslagen bij <b>Export</b>.
+      </p>
+    </section>
   </div>
 
-  <footer>Live marktdata via CoinGecko & Twelve Data • Family Net Worth v6.2</footer>
-</main>
+  <div id="toast" class="toast"></div>
 
-<div id="toast" class="toast"></div>
+  <script>
+    const STORAGE_KEY = 'family-net-worth-state-v3';
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="app.js?v=66"></script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
-}
-</script>
+    const DEFAULT_STATE = {
+      activeOwner: 'family',
+      privacy: false,
+      apiKey: '',
+      refreshMin: 5,
+      lastSync: null,
+      positions: [
+        {
+          id: 'pos_leo_vwce',
+          owner: 'leo',
+          type: 'etf',
+          name: 'Vanguard FTSE All-World UCITS ETF (Acc)',
+          ticker: 'VWCE.DE',
+          qty: 30,
+          avgPrice: 133.12,
+          currentPrice: 0
+        },
+        {
+          id: 'pos_leo_cash',
+          owner: 'leo',
+          type: 'cash',
+          name: 'Leo De Wolf Spaarrekening',
+          ticker: 'EUR',
+          qty: 3652.86,
+          avgPrice: 1,
+          currentPrice: 1
+        },
+        {
+          id: 'pos_nike_btc',
+          owner: 'nike',
+          type: 'crypto',
+          name: 'Bitcoin (BTC)',
+          ticker: 'BTC',
+          qty: 0.02598515,
+          avgPrice: 81500,
+          currentPrice: 0
+        },
+        {
+          id: 'pos_nike_eth',
+          owner: 'nike',
+          type: 'crypto',
+          name: 'Ethereum (ETH)',
+          ticker: 'ETH',
+          qty: 0.2464598,
+          avgPrice: 2570,
+          currentPrice: 0
+        }
+      ]
+    };
+
+    let STATE = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_STATE;
+
+    const COINGECKO_IDS = {
+      BTC: 'bitcoin',
+      ETH: 'ethereum',
+      SOL: 'solana',
+      ADA: 'cardano',
+      CRO: 'crypto-com-chain',
+      XRP: 'ripple',
+      LINK: 'chainlink'
+    };
+
+    const OWNER_LABELS = {
+      family: 'TOTALE GEZINSPORTEFEUILLE',
+      nike: 'MIJN VERMOGEN',
+      lotte: 'PORTEFEUILLE LOTTE',
+      leo: 'PORTEFEUILLE LÉO',
+      cesar: 'PORTEFEUILLE CÉSAR'
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function fmtEur(num) {
+      const n = Number(num) || 0;
+      return '€ ' + n.toLocaleString('nl-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // =========================================================================
+    // GRATIS LIVE EUR KOERS-ENGINE (MULTI-PROXY YAHOO + USD->EUR + TWELVE DATA)
+    // =========================================================================
+    let cachedUsdToEur = null;
+
+    async function getUsdToEurRate() {
+      if (cachedUsdToEur) return cachedUsdToEur;
+      try {
+        const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=EUR');
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.rates?.EUR) {
+            cachedUsdToEur = data.rates.EUR;
+            return cachedUsdToEur;
+          }
+        }
+      } catch (e) {}
+      return 0.92;
+    }
+
+    async function fetchStockOrEtfEur(rawTicker) {
+      let ticker = (rawTicker || '').trim().toUpperCase();
+      if (!ticker) return null;
+
+      // Automatische fallback als iemand alleen "VWCE" of "EXUS" invult zonder .DE
+      const candidates = ticker.includes('.') ? [ticker] : [`${ticker}.DE`, ticker];
+
+      for (const sym of candidates) {
+        const yfUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`;
+        const proxies = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(yfUrl)}`,
+          `https://corsproxy.io/?${encodeURIComponent(yfUrl)}`
+        ];
+
+        for (const pUrl of proxies) {
+          try {
+            const res = await fetch(pUrl);
+            if (!res.ok) continue;
+            const data = await res.json();
+            const meta = data?.chart?.result?.[0]?.meta;
+            const price = meta?.regularMarketPrice;
+            const currency = (meta?.currency || 'EUR').toUpperCase();
+
+            if (price && price > 0) {
+              if (currency === 'USD') {
+                const rate = await getUsdToEurRate();
+                return Number((price * rate).toFixed(4));
+              }
+              return Number(price.toFixed(4));
+            }
+          } catch (e) {}
+        }
+      }
+
+      // Backup via Twelve Data als er een API key is opgeslagen
+      if (STATE.apiKey) {
+        try {
+          const tdSym = ticker.replace('.DE', ':XETR').replace('.AS', ':Euronext');
+          const res = await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(tdSym)}&apikey=${encodeURIComponent(STATE.apiKey)}`);
+          const data = await res.json();
+          if (data?.price && parseFloat(data.price) > 0) {
+            return parseFloat(data.price);
+          }
+        } catch (e) {}
+      }
+
+      return null;
+    }
+
+    async function refreshAllPrices(silent = false) {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('spin');
+      if (!silent) showToast('Live koersen ophalen...');
+
+      let updatedCount = 0;
+
+      // 1. Crypto batch via CoinGecko (EUR)
+      const cryptoPositions = STATE.positions.filter(p => p.type === 'crypto');
+      if (cryptoPositions.length > 0) {
+        const ids = [...new Set(cryptoPositions.map(p => COINGECKO_IDS[p.ticker.toUpperCase()]).filter(Boolean))];
+        if (ids.length > 0) {
+          try {
+            const cgRes = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids.join(',')}&vs_currencies=eur`);
+            if (cgRes.ok) {
+              const cgData = await cgRes.json();
+              cryptoPositions.forEach(p => {
+                const cgId = COINGECKO_IDS[p.ticker.toUpperCase()];
+                if (cgId && cgData[cgId]?.eur) {
+                  p.currentPrice = cgData[cgId].eur;
+                  updatedCount++;
+                }
+              });
+            }
+          } catch (e) {}
+        }
+      }
+
+      // 2. ETF's & Aandelen in EUR
+      const etfPositions = STATE.positions.filter(p => p.type === 'etf');
+      for (const p of etfPositions) {
+        const livePrice = await fetchStockOrEtfEur(p.ticker);
+        if (livePrice && livePrice > 0) {
+          p.currentPrice = livePrice;
+          updatedCount++;
+        }
+      }
+
+      // 3. Cash altijd 1:1
+      STATE.positions.forEach(p => {
+        if (p.type === 'cash') p.currentPrice = 1;
+      });
+
+      STATE.lastSync = new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' });
+      saveState();
+      renderAll();
+      icon.classList.remove('spin');
+
+      if (!silent) {
+        showToast(updatedCount > 0 ? `✅ ${updatedCount} koers(en) live bijgewerkt in EUR!` : '⚠️ Kon koers niet ophalen — controleer verbinding of gebruik knop Koers.');
+      }
+    }
+
+    // =========================================================================
+    // RENDERING & BEREKENINGEN
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('appRoot').classList.toggle('privacy-blur', Boolean(STATE.privacy));
+      document.getElementById('inpApiKey').value = STATE.apiKey || '';
+      document.getElementById('inpRefreshMin').value = STATE.refreshMin || 5;
+      document.getElementById('lastSyncText').textContent = STATE.lastSync ? `Laatste sync: ${STATE.lastSync}` : 'Nog niet gesynchroniseerd';
+
+      // Tabs
+      document.querySelectorAll('#ownerTabs .tab-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.owner === STATE.activeOwner);
+      });
+
+      // Filter op eigenaar
+      let list = STATE.activeOwner === 'family'
+        ? [...STATE.positions]
+        : STATE.positions.filter(p => p.owner === STATE.activeOwner);
+
+      // Totalen berekenen
+      let totalVal = 0;
+      let totalCost = 0;
+      const byType = { etf: 0, crypto: 0, cash: 0, collectible: 0 };
+
+      list.forEach(p => {
+        const val = (Number(p.qty) || 0) * (Number(p.currentPrice) || 0);
+        const cost = (Number(p.qty) || 0) * (Number(p.avgPrice) || 0);
+        totalVal += val;
+        totalCost += cost;
+        byType[p.type] = (byType[p.type] || 0) + val;
+      });
+
+      const totalPnl = totalVal - totalCost;
+      const totalPnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
+
+      document.getElementById('heroLabel').textContent = OWNER_LABELS[STATE.activeOwner] || 'PORTEFEUILLE';
+      document.getElementById('heroTotalVal').textContent = fmtEur(totalVal);
+
+      const pnlBadge = document.getElementById('heroPnlBadge');
+      const sign = totalPnl >= 0 ? '+' : '';
+      pnlBadge.className = `sensitive ${totalPnl >= 0 ? 'badge-pos' : 'badge-neg'}`;
+      pnlBadge.textContent = `${sign}${fmtEur(totalPnl)} (${sign}${totalPnlPct.toFixed(1)}%)`;
+
+      // Allocatie balk
+      const colors = { etf: '#3b82f6', crypto: '#f59e0b', cash: '#10b981', collectible: '#a855f7' };
+      const labels = { etf: 'ETF/Aandelen', crypto: 'Crypto', cash: 'Cash', collectible: 'Collectibles' };
+      const allocBar = document.getElementById('allocBar');
+      const allocLegend = document.getElementById('allocLegend');
+
+      if (totalVal > 0) {
+        allocBar.innerHTML = Object.entries(byType)
+          .filter(([, v]) => v > 0)
+          .map(([k, v]) => `<div style="width:${(v / totalVal) * 100}%;background:${colors[k]}"></div>`)
+          .join('');
+        allocLegend.innerHTML = Object.entries(byType)
+          .filter(([, v]) => v > 0)
+          .map(([k, v]) => `<span><i class="legend-dot" style="background:${colors[k]}"></i>${labels[k]} ${Math.round((v / totalVal) * 100)}%</span>`)
+          .join('');
+      } else {
+        allocBar.innerHTML = '';
+        allocLegend.innerHTML = '';
+      }
+
+      // Lijst filteren & sorteren
+      const fType = document.getElementById('filterType').value;
+      const sBy = document.getElementById('sortBy').value;
+
+      if (fType !== 'all') list = list.filter(p => p.type === fType);
+
+      list.sort((a, b) => {
+        const valA = a.qty * a.currentPrice;
+        const valB = b.qty * b.currentPrice;
+        if (sBy === 'name') return a.name.localeCompare(b.name);
+        if (sBy === 'pnl') return (valB - b.qty * b.avgPrice) - (valA - a.qty * a.avgPrice);
+        return valB - valA;
+      });
+
+      const ownerNameShort = { nike: 'Niké', lotte: 'Lotte', leo: 'Léo', cesar: 'César' };
+      document.getElementById('listHeading').innerHTML = `${STATE.activeOwner === 'family' ? 'Gezinsposities' : 'Portefeuille ' + (ownerNameShort[STATE.activeOwner] || '')} (<span id="posCount">${list.length}</span>)`;
+
+      const typeIcons = { etf: '📈', crypto: '₿', cash: '💶', collectible: '🃏' };
+      const listEl = document.getElementById('portfolioList');
+
+      if (!list.length) {
+        listEl.innerHTML = `<div style="color:var(--muted);font-size:13px;text-align:center;padding:16px">Geen posities in deze weergave.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map(p => {
+        const val = p.qty * p.currentPrice;
+        const cost = p.qty * p.avgPrice;
+        const pnl = val - cost;
+        const pct = cost > 0 ? (pnl / cost) * 100 : 0;
+        const share = totalVal > 0 ? Math.round((val / totalVal) * 100) : 0;
+        const pSign = pnl >= 0 ? '+' : '';
+
+        return `
+          <div class="asset-item">
+            <div class="asset-top">
+              <div class="asset-left">
+                <div class="asset-icon">${typeIcons[p.type] || '📊'}</div>
+                <div>
+                  <div class="asset-title">${p.name}</div>
+                  <div class="asset-meta">
+                    ${STATE.activeOwner === 'family' ? `<b>${ownerNameShort[p.owner] || p.owner}</b> • ` : ''}
+                    ${share}% • Koers: <span class="sensitive">${fmtEur(p.currentPrice)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="asset-right">
+                <div class="asset-val sensitive">${fmtEur(val)}</div>
+                <div class="asset-qty sensitive">${Number(p.qty).toLocaleString('nl-BE', { maximumFractionDigits: 6 })}</div>
+                <div class="asset-ticker">${p.ticker}</div>
+              </div>
+            </div>
+
+            <div class="asset-mid">
+              <span style="color:var(--muted)">GAK: <span class="sensitive">${fmtEur(p.avgPrice)}</span></span>
+              <span class="sensitive" style="color:${pnl >= 0 ? 'var(--green)' : 'var(--red)'}">
+                ${pSign}${fmtEur(pnl)} (${pSign}${pct.toFixed(1)}%)
+              </span>
+            </div>
+
+            <div class="asset-actions">
+              <button class="sm-btn" onclick="manualSetPrice('${p.id}')">Koers</button>
+              <button class="sm-btn" onclick="editPosition('${p.id}')">Bewerk</button>
+              <button class="sm-btn danger" onclick="deletePosition('${p.id}')">Verwijder</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // ACTIES: OPSLAAN, DCA BIJKOOP, BEWERKEN, HANDMATIGE KOERS, EXPORT/IMPORT
+    // =========================================================================
+    document.getElementById('btnSavePos').onclick = () => {
+      const editId = document.getElementById('editId').value;
+      const owner = document.getElementById('inpOwner').value;
+      const type = document.getElementById('inpType').value;
+      const name = document.getElementById('inpName').value.trim();
+      const ticker = document.getElementById('inpTicker').value.trim().toUpperCase() || (type === 'cash' ? 'EUR' : '');
+      const qty = parseFloat(document.getElementById('inpQty').value);
+      const avgPrice = parseFloat(document.getElementById('inpAvg').value) || (type === 'cash' ? 1 : 0);
+      const manualPrice = parseFloat(document.getElementById('inpPrice').value);
+
+      if (!name || isNaN(qty)) {
+        return showToast('Vul minstens een naam en aantal in.');
+      }
+
+      if (editId) {
+        const idx = STATE.positions.findIndex(p => p.id === editId);
+        if (idx !== -1) {
+          STATE.positions[idx] = {
+            ...STATE.positions[idx],
+            owner,
+            type,
+            name,
+            ticker,
+            qty,
+            avgPrice,
+            currentPrice: !isNaN(manualPrice) && manualPrice > 0 ? manualPrice : (type === 'cash' ? 1 : STATE.positions[idx].currentPrice)
+          };
+        }
+        document.getElementById('editId').value = '';
+        document.getElementById('formTitle').textContent = '➕ Positie toevoegen of bijwerken';
+      } else {
+        STATE.positions.push({
+          id: 'pos_' + Date.now(),
+          owner,
+          type,
+          name,
+          ticker,
+          qty,
+          avgPrice,
+          currentPrice: !isNaN(manualPrice) && manualPrice > 0 ? manualPrice : (type === 'cash' ? 1 : 0)
+        });
+      }
+
+      clearForm();
+      saveState();
+      renderAll();
+      refreshAllPrices(true);
+      showToast('Positie opgeslagen!');
+    };
+
+    document.getElementById('btnAddDca').onclick = () => {
+      const ticker = document.getElementById('inpTicker').value.trim().toUpperCase();
+      const owner = document.getElementById('inpOwner').value;
+      const addQty = parseFloat(document.getElementById('inpQty').value);
+      const buyPrice = parseFloat(document.getElementById('inpAvg').value);
+
+      if (!ticker || isNaN(addQty) || addQty <= 0 || isNaN(buyPrice) || buyPrice <= 0) {
+        return showToast('Vul Ticker, bijgekocht Aantal en Aankoopkoers (€) in voor DCA.');
+      }
+
+      const existing = STATE.positions.find(p => p.ticker.toUpperCase() === ticker && p.owner === owner);
+      if (!existing) {
+        return showToast(`Geen bestaande positie gevonden voor ${ticker} bij deze eigenaar.`);
+      }
+
+      const oldCost = existing.qty * existing.avgPrice;
+      const newCost = addQty * buyPrice;
+      const totalQty = existing.qty + addQty;
+      existing.avgPrice = Number(((oldCost + newCost) / totalQty).toFixed(4));
+      existing.qty = Number(totalQty.toFixed(8));
+
+      clearForm();
+      saveState();
+      renderAll();
+      showToast(`✅ DCA verwerkt! Nieuwe GAK voor ${ticker}: ${fmtEur(existing.avgPrice)}`);
+    };
+
+    function clearForm() {
+      document.getElementById('inpName').value = '';
+      document.getElementById('inpTicker').value = '';
+      document.getElementById('inpQty').value = '';
+      document.getElementById('inpAvg').value = '';
+      document.getElementById('inpPrice').value = '';
+    }
+
+    window.editPosition = function(id) {
+      const p = STATE.positions.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('editId').value = p.id;
+      document.getElementById('inpOwner').value = p.owner;
+      document.getElementById('inpType').value = p.type;
+      document.getElementById('inpName').value = p.name;
+      document.getElementById('inpTicker').value = p.ticker;
+      document.getElementById('inpQty').value = p.qty;
+      document.getElementById('inpAvg').value = p.avgPrice;
+      document.getElementById('inpPrice').value = p.currentPrice || '';
+      document.getElementById('formTitle').textContent = `✏️ Bewerk: ${p.name}`;
+      window.scrollTo({ top: 180, behavior: 'smooth' });
+    };
+
+    window.manualSetPrice = function(id) {
+      const p = STATE.positions.find(x => x.id === id);
+      if (!p) return;
+      const val = prompt(`Huidige koers in EUR (€) voor ${p.name} (${p.ticker}):`, p.currentPrice || '');
+      if (val === null) return;
+      const num = parseFloat(val.replace(',', '.'));
+      if (!isNaN(num) && num >= 0) {
+        p.currentPrice = num;
+        saveState();
+        renderAll();
+        showToast(`Koers van ${p.ticker} aangepast naar ${fmtEur(num)}`);
+      }
+    };
+
+    window.deletePosition = function(id) {
+      if (!confirm('Deze positie verwijderen?')) return;
+      STATE.positions = STATE.positions.filter(p => p.id !== id);
+      saveState();
+      renderAll();
+      showToast('Positie verwijderd.');
+    };
+
+    // Tabs & Filters
+    document.querySelectorAll('#ownerTabs .tab-pill').forEach(btn => {
+      btn.onclick = () => {
+        STATE.activeOwner = btn.dataset.owner;
+        if (STATE.activeOwner !== 'family') {
+          document.getElementById('inpOwner').value = STATE.activeOwner;
+        }
+        saveState();
+        renderAll();
+      };
+    });
+
+    document.getElementById('filterType').onchange = renderAll;
+    document.getElementById('sortBy').onchange = renderAll;
+
+    document.getElementById('btnPrivacy').onclick = () => {
+      STATE.privacy = !STATE.privacy;
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById('btnRefresh').onclick = () => refreshAllPrices(false);
+
+    document.getElementById('inpApiKey').onchange = (e) => {
+      STATE.apiKey = e.target.value.trim();
+      saveState();
+      showToast('API key opgeslagen (wordt ook meegenomen in Export).');
+    };
+
+    // Export / Import (inclusief API key)
+    document.getElementById('btnExport').onclick = () => {
+      const blob = new Blob([JSON.stringify(STATE, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `family-net-worth-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('Backup geëxporteerd!');
+    };
+
+    document.getElementById('inpImport').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (Array.isArray(data.positions)) {
+          STATE = { ...STATE, ...data };
+          saveState();
+          renderAll();
+          refreshAllPrices(false);
+          showToast('Portefeuille & instellingen hersteld!');
+        } else {
+          showToast('Ongeldig backup-bestand.');
+        }
+      } catch (err) {
+        showToast('Kon JSON-bestand niet lezen.');
+      }
+      e.target.value = '';
+    };
+
+    // Start
+    renderAll();
+    refreshAllPrices(true);
+  </script>
 </body>
 </html>
