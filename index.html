@@ -307,7 +307,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="dot-live"></span>
-        <span>Family Net Worth <small style="font-size:11px;color:var(--muted)">v3.1</small></span>
+        <span>Family Net Worth <small style="font-size:11px;color:var(--muted)">v3.2</small></span>
       </div>
       <div class="top-actions">
         <button id="btnPrivacy" class="icon-btn" title="Verberg/toon bedragen">👁️</button>
@@ -413,10 +413,10 @@
     </section>
 
     <section class="card">
-      <h3>⚙️ Instellingen &amp; Koersbronnen</h3>
+      <h3>⚙️ Instellingen &amp; Eigen Cloudflare Worker</h3>
       <div style="margin-bottom:10px">
-        <label class="lbl">Optionele API Key (Finnhub / Twelve Data)</label>
-        <input id="inpApiKey" type="text" placeholder="Optioneel...">
+        <label class="lbl">Cloudflare ETF-Proxy URL (live EUR koersen)</label>
+        <input id="inpWorkerUrl" type="text" value="https://etf-proxy.dewolfnike.workers.dev">
       </div>
       <div class="grid-2">
         <div>
@@ -431,7 +431,7 @@
         </div>
       </div>
       <p style="font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.4">
-        ✅ <b>Multi-source EUR engine:</b> Haalt ETF-koersen (<code>VWCE.DE</code>, <code>EXUS.DE</code>, <code>IWDA.AS</code>) op via Stooq + Yahoo Finance proxies met automatische USD→EUR omrekening.
+        ✅ Gekoppeld aan jouw privé worker <code>etf-proxy.dewolfnike.workers.dev</code>. Gebruik <code>VWCE.DE</code>, <code>EXUS.DE</code>, <code>SPYI.DE</code> of US-tickers zoals <code>MSTR</code>.
       </p>
     </section>
   </div>
@@ -440,11 +440,12 @@
 
   <script>
     const STORAGE_KEY = 'family-net-worth-state-v3';
+    const DEFAULT_WORKER_URL = 'https://etf-proxy.dewolfnike.workers.dev';
 
     const DEFAULT_STATE = {
       activeOwner: 'family',
       privacy: false,
-      apiKey: '',
+      workerUrl: DEFAULT_WORKER_URL,
       refreshMin: 5,
       lastSync: null,
       positions: [
@@ -475,7 +476,7 @@
           name: 'Bitcoin (BTC)',
           ticker: 'BTC',
           qty: 0.02598515,
-          avgPrice: 81500,
+          avgPrice: 88618,
           currentPrice: 0
         },
         {
@@ -492,6 +493,7 @@
     };
 
     let STATE = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_STATE;
+    if (!STATE.workerUrl) STATE.workerUrl = DEFAULT_WORKER_URL;
 
     const COINGECKO_IDS = {
       BTC: 'bitcoin',
@@ -519,7 +521,7 @@
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 3400);
+      setTimeout(() => t.classList.remove('show'), 3200);
     }
 
     function fmtEur(num) {
@@ -543,97 +545,41 @@
       return 0.92;
     }
 
-    async function fetchTextViaProxies(targetUrl) {
-      const proxyList = [
-        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`,
-        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
-      ];
-      for (const pUrl of proxyList) {
-        try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 5500);
-          const res = await fetch(pUrl, { signal: ctrl.signal });
-          clearTimeout(timer);
-          if (res.ok) {
-            const txt = await res.text();
-            if (txt && txt.length > 10) return txt;
-          }
-        } catch (e) {}
-      }
-      return null;
-    }
-
     async function fetchStockOrEtfEur(rawTicker) {
       const ticker = (rawTicker || '').trim().toUpperCase();
       if (!ticker) return null;
 
-      // 1. Stooq CSV API (zeer betrouwbaar voor Xetra .DE, Euronext .AS/.BR & US aandelen)
-      const stooqSym = ticker.includes('.') ? ticker.toLowerCase() : `${ticker.toLowerCase()}.de`;
-      const stooqUrl = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSym)}&f=sd2t2ohlcv&h&e=csv`;
-      const csvText = await fetchTextViaProxies(stooqUrl);
-      if (csvText) {
-        const lines = csvText.trim().split('\n');
-        if (lines.length >= 2) {
-          const cols = lines[1].split(',');
-          const closeVal = parseFloat(cols[6]);
-          if (!isNaN(closeVal) && closeVal > 0) {
-            if (stooqSym.endsWith('.us')) {
-              const rate = await getUsdToEurRate();
-              return Number((closeVal * rate).toFixed(4));
-            }
-            return Number(closeVal.toFixed(4));
-          }
-        }
-      }
-
-      // 2. Yahoo Finance query2 fallback
+      const workerBase = (STATE.workerUrl || DEFAULT_WORKER_URL).replace(/\/+$/, '');
       const candidates = ticker.includes('.') ? [ticker] : [`${ticker}.DE`, ticker];
-      for (const sym of candidates) {
-        const yfUrl = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`;
-        const jsonText = await fetchTextViaProxies(yfUrl);
-        if (jsonText) {
-          try {
-            const data = JSON.parse(jsonText);
-            const meta = data?.chart?.result?.[0]?.meta;
-            const price = meta?.regularMarketPrice;
-            const currency = (meta?.currency || 'EUR').toUpperCase();
-            if (price && price > 0) {
-              if (currency === 'USD') {
-                const rate = await getUsdToEurRate();
-                return Number((price * rate).toFixed(4));
-              }
-              return Number(price.toFixed(4));
-            }
-          } catch (e) {}
-        }
-      }
 
-      // 3. Finnhub / Twelve Data fallback indien API-key aanwezig
-      if (STATE.apiKey) {
+      for (const sym of candidates) {
         try {
-          const fhRes = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(STATE.apiKey)}`);
-          if (fhRes.ok) {
-            const fhData = await fhRes.json();
-            if (fhData?.c && fhData.c > 0) {
+          const res = await fetch(`${workerBase}?ticker=${encodeURIComponent(sym)}`);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const price = Number(data?.price);
+          const currency = (data?.currency || 'EUR').toUpperCase();
+
+          if (price > 0) {
+            if (currency === 'USD') {
               const rate = await getUsdToEurRate();
-              return Number((fhData.c * rate).toFixed(4));
+              return Number((price * rate).toFixed(4));
             }
+            return Number(price.toFixed(4));
           }
         } catch (e) {}
       }
-
       return null;
     }
 
     async function refreshAllPrices(silent = false) {
       const icon = document.getElementById('refreshIcon');
       icon.classList.add('spin');
-      if (!silent) showToast('Live koersen ophalen...');
+      if (!silent) showToast('Live koersen ophalen via jouw Worker...');
 
       let updatedCount = 0;
 
-      // Crypto via CoinGecko (EUR)
+      // 1. Crypto via CoinGecko (EUR)
       const cryptoPositions = STATE.positions.filter(p => p.type === 'crypto');
       if (cryptoPositions.length > 0) {
         const ids = [...new Set(cryptoPositions.map(p => COINGECKO_IDS[p.ticker.toUpperCase()]).filter(Boolean))];
@@ -654,7 +600,7 @@
         }
       }
 
-      // ETF's & Aandelen in EUR
+      // 2. ETF's & Aandelen via jouw eigen Cloudflare Worker
       const etfPositions = STATE.positions.filter(p => p.type === 'etf');
       for (const p of etfPositions) {
         const livePrice = await fetchStockOrEtfEur(p.ticker);
@@ -664,6 +610,7 @@
         }
       }
 
+      // 3. Cash altijd 1:1
       STATE.positions.forEach(p => {
         if (p.type === 'cash') p.currentPrice = 1;
       });
@@ -674,13 +621,13 @@
       icon.classList.remove('spin');
 
       if (!silent) {
-        showToast(updatedCount > 0 ? `✅ ${updatedCount} koers(en) live bijgewerkt in EUR!` : '⚠️ Kon koers niet bereiken — gebruik de knop Koers of probeer zo nog eens.');
+        showToast(updatedCount > 0 ? `✅ ${updatedCount} koers(en) live bijgewerkt in EUR!` : '⚠️ Kon geen koers ophalen — controleer ticker (bv. VWCE.DE).');
       }
     }
 
     function renderAll() {
       document.getElementById('appRoot').classList.toggle('privacy-blur', Boolean(STATE.privacy));
-      document.getElementById('inpApiKey').value = STATE.apiKey || '';
+      document.getElementById('inpWorkerUrl').value = STATE.workerUrl || DEFAULT_WORKER_URL;
       document.getElementById('inpRefreshMin').value = STATE.refreshMin || 5;
       document.getElementById('lastSyncText').textContent = STATE.lastSync ? `Laatste sync: ${STATE.lastSync}` : 'Nog niet gesynchroniseerd';
 
@@ -947,10 +894,10 @@
 
     document.getElementById('btnRefresh').onclick = () => refreshAllPrices(false);
 
-    document.getElementById('inpApiKey').onchange = (e) => {
-      STATE.apiKey = e.target.value.trim();
+    document.getElementById('inpWorkerUrl').onchange = (e) => {
+      STATE.workerUrl = e.target.value.trim() || DEFAULT_WORKER_URL;
       saveState();
-      showToast('API key opgeslagen.');
+      showToast('Cloudflare Worker URL opgeslagen.');
     };
 
     document.getElementById('btnExport').onclick = () => {
@@ -969,6 +916,7 @@
         const data = JSON.parse(await file.text());
         if (Array.isArray(data.positions)) {
           STATE = { ...STATE, ...data };
+          if (!STATE.workerUrl) STATE.workerUrl = DEFAULT_WORKER_URL;
           saveState();
           renderAll();
           refreshAllPrices(false);
