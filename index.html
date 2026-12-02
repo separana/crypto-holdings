@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Family Net Worth – Vermogens &amp; ETF Tracker</title>
   <meta name="theme-color" content="#070a10">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <style>
     :root {
       --bg: #070a10;
@@ -986,5 +988,11 @@
     renderAll();
     refreshAllPrices(true);
   </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
 </body>
 </html>
