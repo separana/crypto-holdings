@@ -1,7 +1,7 @@
 {
   "name": "Family Net Worth",
   "short_name": "Net Worth",
-  "start_url": "/crypto-holdings/",
+  "start_url": "/crypto-holdings/?app=1",
   "scope": "/crypto-holdings/",
   "display": "standalone",
   "background_color": "#070a10",
@@ -14,10 +14,10 @@
       "purpose": "maskable"
     },
     {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
+      "src": "./icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "maskable"
     }
   ]
 }
