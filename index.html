@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>Family Net Worth – Vermogens &amp; ETF Tracker</title>
   <meta name="theme-color" content="#070a10">
+  <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <style>
     :root {
@@ -333,7 +334,7 @@
     <header class="topbar">
       <div class="brand">
         <span class="dot-live"></span>
-        <span>Family Net Worth <small style="font-size:11px;color:var(--muted)">v3.4</small></span>
+        <span>Family Net Worth <small style="font-size:11px;color:var(--muted)">v3.5</small></span>
       </div>
       <div class="top-actions">
         <button id="btnLiquid" class="icon-btn" title="Toon alleen liquide vermogen (excl. collectibles)">💧</button>
@@ -610,7 +611,6 @@
 
       let updatedCount = 0;
 
-      // 1. Crypto via CoinGecko (EUR)
       const cryptoPositions = STATE.positions.filter(p => p.type === 'crypto');
       if (cryptoPositions.length > 0) {
         const ids = [...new Set(cryptoPositions.map(p => COINGECKO_IDS[p.ticker.toUpperCase()]).filter(Boolean))];
@@ -631,7 +631,6 @@
         }
       }
 
-      // 2. ETF's & Aandelen via jouw eigen Cloudflare Worker
       const etfPositions = STATE.positions.filter(p => p.type === 'etf');
       for (const p of etfPositions) {
         const livePrice = await fetchStockOrEtfEur(p.ticker);
@@ -641,7 +640,6 @@
         }
       }
 
-      // 3. Cash altijd 1:1
       STATE.positions.forEach(p => {
         if (p.type === 'cash') p.currentPrice = 1;
       });
@@ -979,44 +977,9 @@
     renderAll();
     refreshAllPrices(true);
 
-    // PWA Manifest (met automatische 192x192 & 512x512 PNG conversie) + Service Worker
-    (async () => {
-      try {
-        const img = new Image();
-        img.src = './icon-192.png';
-        await img.decode();
-        const makePng = (size) => {
-          const c = document.createElement('canvas');
-          c.width = c.height = size;
-          c.getContext('2d').drawImage(img, 0, 0, size, size);
-          return c.toDataURL('image/png');
-        };
-        const basePath = location.pathname.endsWith('/')
-          ? location.pathname
-          : location.pathname.replace(/\/[^/]*$/, '/');
-        const manifest = {
-          name: 'Family Net Worth',
-          short_name: 'Net Worth',
-          start_url: location.origin + basePath,
-          scope: location.origin + basePath,
-          display: 'standalone',
-          background_color: '#070a10',
-          theme_color: '#070a10',
-          icons: [
-            { src: makePng(192), sizes: '192x192', type: 'image/png', purpose: 'any' },
-            { src: makePng(512), sizes: '512x512', type: 'image/png', purpose: 'any' }
-          ]
-        };
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
-        document.head.appendChild(link);
-      } catch (e) {}
-
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      }
-    })();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
   </script>
 </body>
 </html>
